@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine 2028 - Road to MD ZML</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Custom Elegant Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .tab-btn.active { background-color: #e2e8f0; color: #0f172a; font-weight: 600; border-left: 4px solid #3b82f6; }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- Auth Overlay (Hidden when logged in) -->
+    <div id="auth-overlay" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
+            <div class="w-16 h-16 bg-blue-600 rounded-2xl flex justify-center items-center text-white text-3xl mx-auto mb-4 shadow-lg"><i class="fa-solid fa-user-doctor"></i></div>
+            <h2 class="text-2xl font-black text-slate-800 mb-1">MedPortal Access</h2>
+            <p class="text-sm text-slate-500 mb-6">Log in to safely sync data, or continue locally.</p>
+            
+            <form id="auth-form" class="space-y-4" onsubmit="event.preventDefault(); loginUser();">
+                <input type="email" id="auth-email" placeholder="Email Address" class="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-left">
+                <input type="password" id="auth-password" placeholder="Password" class="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-left">
+                <div id="auth-error" class="text-sm text-red-600 bg-red-50 p-2 rounded-lg hidden font-medium"></div>
+                
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" id="btn-login" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-bold transition-colors shadow-sm">Log In</button>
+                    <button type="button" onclick="registerUser()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 p-3 rounded-xl font-bold transition-colors">Sign Up</button>
+                </div>
+            </form>
+            
+            <!-- Bypass / Anonymous Login -->
+            <div class="mt-6 border-t border-slate-100 pt-4">
+                <button type="button" onclick="loginAnonymously()" class="text-sm text-slate-400 hover:text-slate-600 font-bold transition-colors"><i class="fa-solid fa-ghost mr-1"></i> Continue Anonymously</button>
+                <p class="text-[10px] text-slate-400 mt-1">Data will only save to this specific device.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Day Enlarge Modal -->
+    <div id="day-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[90] hidden flex justify-center items-center p-4" onclick="closeDayModal(event)">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 id="day-modal-title" class="font-black text-lg text-slate-800">Date</h3>
+                <button onclick="closeDayModal()" class="text-slate-400 hover:text-slate-600 bg-slate-200 hover:bg-slate-300 rounded-full w-8 h-8 flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="day-modal-content" class="p-5 overflow-y-auto flex-1 bg-slate-50/50">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <aside class="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col shadow-sm z-20 shrink-0">
+        <div class="p-6 border-b border-slate-100 flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-xl flex justify-center items-center text-white font-bold text-xl shadow-md">
+                <i class="fa-solid fa-user-doctor"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-md leading-tight">Medicine 2028</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Road to MD ZML</p>
+            </div>
+        </div>
+        <nav class="flex-1 overflow-y-auto p-4 space-y-2 flex flex-row md:flex-col overflow-x-auto">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i> Overview
+            </button>
+            <button onclick="switchTab('triage')" id="tab-triage" class="tab-btn flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-layer-group w-5 text-center"></i> Triage Engine
+            </button>
+            <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-calendar-week w-5 text-center"></i> Master Schedule
+            </button>
+            <button onclick="switchTab('study')" id="tab-study" class="tab-btn flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-brain w-5 text-center"></i> Study & Resources
+            </button>
+            <div class="hidden md:block my-2 border-t border-slate-100"></div>
+            <button onclick="switchTab('treasurer')" id="tab-treasurer" class="tab-btn flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-vault w-5 text-center"></i> Treasurer
+            </button>
+            <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn flex-shrink-0 md:flex-shrink w-auto md:w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition-all text-sm text-left">
+                <i class="fa-solid fa-gear w-5 text-center"></i> Settings
+            </button>
+        </nav>
+        <div class="p-4 border-t border-slate-100 text-xs text-slate-500 flex justify-between items-center bg-slate-50">
+            <span id="sync-status" class="font-medium"><i class="fa-solid fa-circle-notch fa-spin text-blue-400"></i> Connecting...</span>
+        </div>
+    </aside>
+
+    <main class="flex-1 bg-slate-50 overflow-y-auto p-4 md:p-8 relative">
+        <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-6 py-3 rounded-xl shadow-lg transform transition-transform duration-300 translate-y-32 opacity-0 z-[110] font-medium border border-slate-700 flex items-center gap-3">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i> <span id="toast-msg">Success</span>
+        </div>
+
+        <section id="view-dashboard" class="max-w-6xl mx-auto space-y-6 block pb-20">
+            <header class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-slate-800 tracking-tight">Overview</h2>
+                    <p class="text-slate-500 mt-1" id="greeting-text">Welcome to your daily medical snapshot.</p>
+                </div>
+                <div class="flex items-center gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200 w-full md:w-auto">
+                    <i class="fa-solid fa-bolt text-amber-400 ml-2"></i>
+                    <input type="text" id="quick-task-input" placeholder="Quick add task for today..." class="border-none focus:ring-0 text-sm w-full md:w-64 outline-none px-2" onkeypress="if(event.key==='Enter') quickAddTask()">
+                    <button onclick="quickAddTask()" class="bg-blue-600 text-white hover:bg-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Master Task Progress -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 col-span-1 md:col-span-2 flex flex-col justify-center">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-list-check text-blue-500"></i> Semester Task Progress</h3>
+                    <div class="bg-slate-100 rounded-full h-5 w-full overflow-hidden mb-3 relative">
+                        <div id="master-progress-bar" class="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-700 w-0"></div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <p id="master-progress-text" class="text-sm text-slate-500 font-medium">0 of 0 tasks completed</p>
+                        <p id="master-progress-pct" class="text-lg font-black text-slate-800">0%</p>
+                    </div>
+                </div>
+
+                <!-- Deep Work Analytics -->
+                <div class="bg-gradient-to-br from-indigo-600 to-purple-700 p-6 rounded-2xl shadow-sm text-white flex flex-col justify-center items-center text-center relative overflow-hidden">
+                    <i class="fa-solid fa-brain text-8xl absolute -right-4 -bottom-4 opacity-10"></i>
+                    <h3 class="font-medium opacity-90 text-sm">Deep Work</h3>
+                    <div class="text-4xl font-black mt-2 tracking-tighter" id="total-focus-time">0<span class="text-xl opacity-75 font-medium ml-1">m</span></div>
+                </div>
+
+                <!-- Standard Calculator -->
+                <div class="bg-slate-800 p-4 rounded-2xl shadow-sm text-white flex flex-col relative overflow-hidden">
+                    <div class="text-right text-2xl font-mono mb-2 h-8 overflow-hidden" id="calc-display">0</div>
+                    <div class="grid grid-cols-4 gap-1 flex-1">
+                        <button onclick="calcPress('C')" class="col-span-2 bg-rose-500 rounded font-bold hover:bg-rose-600 text-sm">C</button>
+                        <button onclick="calcPress('/')" class="bg-slate-600 rounded font-bold hover:bg-slate-500 text-sm">/</button>
+                        <button onclick="calcPress('*')" class="bg-slate-600 rounded font-bold hover:bg-slate-500 text-sm">×</button>
+                        <button onclick="calcPress('7')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm py-1">7</button>
+                        <button onclick="calcPress('8')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">8</button>
+                        <button onclick="calcPress('9')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">9</button>
+                        <button onclick="calcPress('-')" class="bg-slate-600 rounded font-bold hover:bg-slate-500 text-sm">-</button>
+                        <button onclick="calcPress('4')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm py-1">4</button>
+                        <button onclick="calcPress('5')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">5</button>
+                        <button onclick="calcPress('6')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">6</button>
+                        <button onclick="calcPress('+')" class="bg-slate-600 rounded font-bold hover:bg-slate-500 text-sm">+</button>
+                        <button onclick="calcPress('1')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm py-1">1</button>
+                        <button onclick="calcPress('2')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">2</button>
+                        <button onclick="calcPress('3')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">3</button>
+                        <button onclick="calcPress('=')" class="row-span-2 bg-blue-600 rounded font-bold hover:bg-blue-500 text-sm">=</button>
+                        <button onclick="calcPress('0')" class="col-span-2 bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm py-1">0</button>
+                        <button onclick="calcPress('.')" class="bg-slate-700 rounded font-bold hover:bg-slate-600 text-sm">.</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- All Tasks Overview -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 col-span-1 lg:col-span-2 flex flex-col h-[400px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-layer-group text-indigo-500"></i> All Tasks Overview</h3>
+                        <button onclick="switchTab('triage')" class="text-xs text-blue-600 font-bold hover:underline bg-blue-50 px-2 py-1 rounded transition-colors">Full Triage &rarr;</button>
+                    </div>
+                    <div id="dash-tasks-list" class="space-y-2 overflow-y-auto flex-1 pr-1 min-h-0"></div>
+                </div>
+
+                <!-- Upcoming Deadlines -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[400px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-hourglass-half text-rose-500"></i> High Priority & Quizzes</h3>
+                    </div>
+                    <div id="dash-deadlines-list" class="space-y-3 overflow-y-auto flex-1 pr-1 min-h-0"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-triage" class="max-w-5xl mx-auto hidden pb-20">
+            <header class="mb-6 flex flex-col md:flex-row justify-between md:items-end gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-slate-800 tracking-tight">Triage Engine</h2>
+                    <p class="text-slate-500 mt-1">Prioritize tasks. High priority floats to the top.</p>
+                </div>
+                <div class="flex gap-2 bg-white p-2 border border-slate-200 rounded-xl shadow-sm">
+                    <select id="filter-subj" class="border-none bg-slate-50 text-sm rounded-lg p-2 focus:ring-0 outline-none font-medium text-slate-600" onchange="renderTriage()">
+                        <option value="All">All Subjects</option>
+                    </select>
+                    <select id="filter-pri" class="border-none bg-slate-50 text-sm rounded-lg p-2 focus:ring-0 outline-none font-medium text-slate-600" onchange="renderTriage()">
+                        <option value="All">All Priorities</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+            </header>
+            
+            <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200 mb-6 shrink-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <input type="text" id="task-name" placeholder="Task description..." class="col-span-1 md:col-span-2 lg:col-span-4 border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                    
+                    <select id="task-subject" class="border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"></select>
+
+                    <select id="task-type" class="border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="General Task">General Task</option>
+                        <option value="Lecture">Lecture</option>
+                        <option value="Study">Study</option>
+                        <option value="Long Quiz">Long Quiz</option>
+                        <option value="Short Quiz">Short Quiz</option>
+                        <option value="SGD">SGD</option>
+                        <option value="Activity">Activity</option>
+                    </select>
+
+                    <select id="task-priority" class="border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="High">🚨 High Priority</option>
+                        <option value="Medium" selected>⚡ Medium Priority</option>
+                        <option value="Low">🧊 Low Priority</option>
+                    </select>
+                    
+                    <div class="flex gap-2">
+                        <input type="date" id="task-due" class="flex-1 border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-600">
+                        <input type="time" id="task-time" class="w-32 border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-600">
+                    </div>
+                    
+                    <textarea id="task-notes" placeholder="Other notes, instructions, or scope..." class="col-span-1 md:col-span-2 lg:col-span-4 border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 h-20 resize-none"></textarea>
+                </div>
+                <button onclick="addTask()" id="btn-add-task" class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-bold transition-colors shadow-sm">
+                    <i class="fa-solid fa-plus mr-2"></i> Add Task to Triage
+                </button>
+            </div>
+
+            <!-- Fixed height scrollable list for triage -->
+            <div id="triage-list" class="space-y-4 overflow-y-auto h-[calc(100vh-320px)] pr-2 pb-10"></div>
+        </section>
+
+        <section id="view-schedule" class="max-w-6xl mx-auto hidden h-full flex-col pb-20">
+            <header class="mb-4 shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-slate-800 tracking-tight">Master Schedule</h2>
+                    <p class="text-slate-500 mt-1" id="cal-subtitle">Manage your academic and clinical timeline.</p>
+                </div>
+                <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200 self-start md:self-auto">
+                    <button onclick="setScheduleView('daily')" id="btn-view-daily" class="px-4 py-1.5 rounded text-sm font-medium bg-white shadow-sm text-slate-800">Daily</button>
+                    <button onclick="setScheduleView('weekly')" id="btn-view-weekly" class="px-4 py-1.5 rounded text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">Weekly</button>
+                    <button onclick="setScheduleView('monthly')" id="btn-view-monthly" class="px-4 py-1.5 rounded text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">Monthly</button>
+                </div>
+            </header>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 shrink-0 mb-4 flex flex-wrap gap-3">
+                <input type="text" id="event-title" placeholder="Custom Event Title" class="flex-1 min-w-[150px] border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <input type="date" id="event-date" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <div class="flex items-center gap-1 border border-slate-300 rounded-lg px-2 bg-white focus-within:ring-2 focus-within:ring-indigo-500">
+                    <input type="time" id="event-time" class="border-none p-1.5 text-sm focus:outline-none bg-transparent w-full">
+                </div>
+                <select id="event-subj" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none w-40"></select>
+                <button onclick="addScheduleEvent()" class="bg-indigo-600 text-white px-5 py-2 rounded-lg font-bold hover:bg-indigo-700 transition-colors"><i class="fa-solid fa-plus"></i></button>
+            </div>
+
+            <div id="schedule-container" class="flex-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 md:p-6 overflow-y-auto min-h-0"></div>
+        </section>
+
+        <section id="view-study" class="max-w-6xl mx-auto hidden space-y-8 pb-20">
+            <header class="mb-6">
+                <h2 class="text-3xl font-black text-slate-800 tracking-tight">Study & Resources</h2>
+                <p class="text-slate-500 mt-1">Tools to maximize focus, retention, and grades.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Pomodoro Timer -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center text-center">
+                    <h3 class="font-bold text-slate-700 mb-6 flex items-center gap-2"><i class="fa-solid fa-stopwatch text-indigo-500"></i> Pomodoro Focus</h3>
+                    <div id="timer-display" class="text-6xl font-black text-slate-800 tracking-tighter mb-6 font-mono">25:00</div>
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="setTimer(25)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600">25m</button>
+                        <button onclick="setTimer(50)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600">50m</button>
+                        <button onclick="setTimer(5)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600">Break</button>
+                    </div>
+                    <div class="flex gap-3 w-full">
+                        <button onclick="toggleTimer()" id="btn-timer-toggle" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold transition-colors">Start</button>
+                        <button onclick="resetTimer()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-xl font-bold transition-colors"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- Link Hub -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 col-span-1 lg:col-span-2 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-link text-blue-500"></i> Resource Hub</h3>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="link-name" placeholder="Title" class="w-1/3 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="url" id="link-url" placeholder="https://..." class="flex-1 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button onclick="addLink()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-bold"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div id="links-container" class="space-y-2 overflow-y-auto flex-1 min-h-[150px] pr-2"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Spaced Repetition Flashcards -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-regular fa-clone text-purple-500"></i> SRS Flashcards</h3>
+                        <span class="text-xs font-bold bg-purple-100 text-purple-700 px-2 py-1 rounded" id="fc-due-count">0 Due</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-4">
+                        <input type="text" id="fc-front" placeholder="Question..." class="sm:col-span-2 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none w-full">
+                        <input type="text" id="fc-back" placeholder="Answer..." class="sm:col-span-2 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none w-full">
+                        <button onclick="addFC()" class="sm:col-span-1 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg font-bold shadow-sm w-full transition-colors"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200 mb-3 w-max">
+                        <button onclick="setFCView('due')" id="btn-fc-due" class="px-3 py-1 rounded text-xs font-medium bg-white shadow-sm text-slate-800">Due Now</button>
+                        <button onclick="setFCView('all')" id="btn-fc-all" class="px-3 py-1 rounded text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors">All Cards</button>
+                    </div>
+                    <div id="flashcards-container" class="grid grid-cols-1 gap-3 overflow-y-auto p-1 flex-1 min-h-[250px] pr-2"></div>
+                </div>
+
+                <!-- Medical Mnemonics -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-lightbulb text-amber-500"></i> Mnemonics Library</h3>
+                    <div class="flex flex-col gap-2 mb-4">
+                        <input type="text" id="mn-acronym" placeholder="Acronym (e.g. CRAB)" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none font-bold uppercase">
+                        <textarea id="mn-meaning" placeholder="Meaning / Breakdown..." class="border border-slate-300 p-2 rounded-lg text-sm h-16 resize-none focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                        <button onclick="addMnemonic()" class="bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-lg font-bold w-full transition-colors">Save Mnemonic</button>
+                    </div>
+                    <div id="mnemonics-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto flex-1 min-h-[250px] pr-2"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Grades Tracker & Visualizer -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-line text-yellow-500"></i> Grades & Performance</h3>
+                    
+                    <div class="w-full h-32 mb-6 border-b border-l border-slate-200 flex items-end gap-2 px-2 pb-1 relative" id="grades-chart"></div>
+
+                    <div class="flex flex-col sm:flex-row gap-2 mb-4 w-full">
+                        <select id="grade-subj" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500 w-full sm:w-1/3 outline-none"></select>
+                        <input type="text" id="grade-name" placeholder="Exam Name" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500 w-full sm:w-1/3 outline-none">
+                        <div class="flex gap-2 w-full sm:w-1/3">
+                            <input type="number" id="grade-score" placeholder="Score" class="w-1/2 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500 outline-none">
+                            <input type="number" id="grade-total" placeholder="Total" class="w-1/2 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500 outline-none">
+                        </div>
+                        <button onclick="addGrade()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-5 py-2 rounded-lg font-bold shrink-0 shadow-sm transition-colors w-full sm:w-auto"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+
+                    <div id="grades-container" class="space-y-2 overflow-y-auto flex-1 max-h-[300px] pr-2"></div>
+                </div>
+
+                <!-- Gemini Prompts Fixed -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-robot text-emerald-500"></i> AI Prompt Library</h3>
+                    <div class="flex flex-col gap-2 mb-4">
+                        <input type="text" id="prompt-title" placeholder="Prompt Title (e.g. Simplify Patho)" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <textarea id="prompt-text" placeholder="Type your detailed AI prompt here..." class="border border-slate-300 p-2 rounded-lg text-sm h-16 resize-none focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                        <button onclick="addPrompt()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg font-bold w-full transition-colors">Save Prompt</button>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="mb-3 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                        <input type="text" id="prompt-search" placeholder="Search prompts..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50" onkeyup="renderPrompts()">
+                    </div>
+
+                    <div id="prompts-container" class="space-y-3 overflow-y-auto flex-1 min-h-[300px] max-h-[400px] pr-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-treasurer" class="max-w-4xl mx-auto hidden pb-20">
+            <header class="mb-6">
+                <h2 class="text-3xl font-black text-emerald-700 tracking-tight">Treasurer Actions</h2>
+                <p class="text-slate-500 mt-1">Strictly isolated financial action items.</p>
+            </header>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8">
+                <h3 class="font-bold text-slate-700 mb-4">Financial To-Dos</h3>
+                <div class="flex flex-col md:flex-row gap-3 mb-6">
+                    <input type="text" id="fin-task-name" placeholder="e.g. Collect Book Fees..." class="flex-1 border border-slate-300 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="date" id="fin-task-due" class="w-full md:w-auto border border-slate-300 p-3 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button onclick="addFinTask()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold transition-colors">Add</button>
+                </div>
+                <div id="fin-task-list" class="space-y-3 overflow-y-auto max-h-[400px] pr-2"></div>
+            </div>
+        </section>
+
+        <section id="view-settings" class="max-w-5xl mx-auto hidden pb-20 space-y-6">
+            <header class="mb-6">
+                <h2 class="text-3xl font-black text-slate-800 tracking-tight">Settings & Academics</h2>
+                <p class="text-slate-500 mt-1">Manage your profile, subjects, and recurring schedules.</p>
+            </header>
+
+            <!-- Account Settings & Logout -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-shield-halved text-rose-500"></i> Account & Security</h3>
+                <div class="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl">
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Logged In As</p>
+                        <p class="font-bold text-slate-800" id="account-email-display">Not Logged In</p>
+                    </div>
+                    <button onclick="logoutUser()" id="btn-logout-settings" class="bg-rose-500 hover:bg-rose-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-sm transition-colors flex items-center gap-2 hidden">
+                        <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Academic Profile -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-user-graduate text-blue-500"></i> Academic Profile</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Current Year Level</label>
+                            <select id="set-year" class="w-full border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" onchange="saveProfileSettings()">
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3" selected>3rd Year</option>
+                                <option value="4">4th Year / Clerkship</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Current Semester</label>
+                            <select id="set-sem" class="w-full border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" onchange="saveProfileSettings()">
+                                <option value="1" selected>1st Semester</option>
+                                <option value="2">2nd Semester</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Template Validity (Start - End)</label>
+                            <div class="flex gap-2">
+                                <input type="date" id="set-valid-from" class="w-full border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none text-slate-600" onchange="saveProfileSettings()">
+                                <input type="date" id="set-valid-until" class="w-full border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none text-slate-600" onchange="saveProfileSettings()">
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-1">Recurring classes only show within these dates.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subject Manager -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col max-h-[400px]">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-tags text-indigo-500"></i> Subject Manager</h3>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="new-subj-name" placeholder="Subject Name (e.g. Surgery III)" class="flex-1 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button onclick="addSubject()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-lg font-bold transition-colors"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div id="subjects-list" class="flex-1 overflow-y-auto space-y-2 pr-2"></div>
+                </div>
+            </div>
+
+            <!-- Weekly Schedule Template -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-2">
+                    <h3 class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-calendar-week text-purple-500"></i> Weekly Class Template</h3>
+                    <div class="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded" id="tpl-status">Linked to Profile</div>
+                </div>
+                
+                <div class="flex flex-wrap gap-2 mb-6 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <select id="tpl-day" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none font-medium">
+                        <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+                        <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+                    </select>
+                    <input type="time" id="tpl-time" class="border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                    <select id="tpl-subj" class="w-32 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none"></select>
+                    <input type="text" id="tpl-title" placeholder="Class Title / Room" class="flex-1 border border-slate-300 p-2 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                    <button onclick="addTemplateClass()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 rounded-lg font-bold transition-colors shadow-sm"><i class="fa-solid fa-plus"></i></button>
+                </div>
+
+                <div id="template-classes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration
+        const fbConfig = {
+            apiKey: "AIzaSyDYDpwxoNT2_3L-FILmcA9pWPwIc67Aod0", 
+            authDomain: "medicinezoila.firebaseapp.com",
+            projectId: "medicinezoila", 
+            storageBucket: "medicinezoila.firebasestorage.app",
+            messagingSenderId: "84305067732", 
+            appId: "1:84305067732:web:ff76e6543d28da13994541"
+        };
+
+        const app = initializeApp(fbConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let fbDocRef = null;
+        let unsubscribeFB = null;
+
+        // Global State Defaults
+        const defaultLinks = [
+            {id: 'l1', title: 'Batch GDrive', url: 'https://drive.google.com/drive/folders/1qYGUitriEiHO5cLmeK4Cw7Dyg-ZIST8k'},
+            {id: 'l2', title: 'Medicine Financial Tracker', url: 'https://zoilava.github.io/cghcmedfinance/'},
+            {id: 'l3', title: 'Trans Tracker', url: 'https://docs.google.com/spreadsheets/d/1a0Yv_T3nUkGNxrPx7Ye2WXn5RxQla94GGcyvXIb9pWM/edit'}
+        ];
+
+        const colorPalette = [
+            'bg-blue-100 text-blue-800 border-blue-200', 'bg-red-100 text-red-800 border-red-200',
+            'bg-purple-100 text-purple-800 border-purple-200', 'bg-pink-100 text-pink-800 border-pink-200',
+            'bg-sky-100 text-sky-800 border-sky-200', 'bg-green-100 text-green-800 border-green-200',
+            'bg-orange-100 text-orange-800 border-orange-200', 'bg-yellow-100 text-yellow-800 border-yellow-200',
+            'bg-rose-100 text-rose-800 border-rose-200', 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+            'bg-teal-100 text-teal-800 border-teal-200', 'bg-indigo-100 text-indigo-800 border-indigo-200'
+        ];
+
+        const defaultSubjects = [
+            {name: 'General', color: 'bg-slate-100 text-slate-800 border-slate-200'},
+            {name: 'Medicine II', color: colorPalette[0]},
+            {name: 'Surgery II', color: colorPalette[1]},
+            {name: 'Pediatrics II', color: colorPalette[2]},
+            {name: 'Obstetrics', color: colorPalette[3]},
+            {name: 'Radiology', color: colorPalette[4]},
+            {name: 'Behavioral Med', color: colorPalette[5]},
+            {name: 'Otorhinolaryngology', color: colorPalette[6]},
+            {name: 'Bioethics III', color: colorPalette[7]},
+            {name: 'TCM', color: colorPalette[8]},
+            {name: 'Orthopedic Surg', color: colorPalette[9]},
+            {name: 'Pedia Surgery', color: colorPalette[10]},
+            {name: 'Rehab Med', color: colorPalette[11]}
+        ];
+
+        const base3rdYear1stSem = {
+            "1": [ {id:'b1', time: '07:00', title: 'Medicine II', subj: 'Medicine II'}, {id:'b2', time: '13:00', title: 'Surgery II', subj: 'Surgery II'}, {id:'b3', time: '15:00', title: 'Orthopedic Surgery', subj: 'Orthopedic Surg'} ],
+            "2": [ {id:'b4', time: '07:00', title: 'Pediatrics II', subj: 'Pediatrics II'}, {id:'b5', time: '10:00', title: 'Behavioral Medicine II', subj: 'Behavioral Med'}, {id:'b6', time: '13:00', title: 'Pediatrics II (Clinical)', subj: 'Pediatrics II'}, {id:'b7', time: '15:00', title: 'Bioethics III', subj: 'Bioethics III'} ],
+            "3": [ {id:'b8', time: '08:00', title: 'Radiology', subj: 'Radiology'}, {id:'b9', time: '13:00', title: 'Otorhinolaryngology', subj: 'Otorhinolaryngology'} ],
+            "4": [ {id:'b10', time: '07:00', title: 'Obstetrics', subj: 'Obstetrics'}, {id:'b11', time: '10:00', title: 'TCM', subj: 'TCM'}, {id:'b12', time: '13:00', title: 'Surgery II', subj: 'Surgery II'}, {id:'b13', time: '15:00', title: 'TCM', subj: 'TCM'} ],
+            "5": [ {id:'b14', time: '07:00', title: 'Medicine II', subj: 'Medicine II'}, {id:'b15', time: '13:00', title: 'Pedia Surgery', subj: 'Pedia Surgery'}, {id:'b16', time: '15:00', title: 'Rehab Medicine', subj: 'Rehab Med'} ]
+        };
+
+        window.state = {
+            tasks: [], schedule: [], finTasks: [], flashcards: [], 
+            prompts: [], grades: [], mnemonics: [], links: [...defaultLinks], 
+            totalFocusMins: 0, scratchpad: "", subjects: [...defaultSubjects],
+            acadProfile: { year: "3", sem: "1", active: true, validFrom: "2026-08-01", validUntil: "2026-12-20", schedule: base3rdYear1stSem }
+        };
+
+        const typeColors = {
+            'Study': 'bg-indigo-100 text-indigo-800 border-indigo-200', 'Long Quiz': 'bg-orange-100 text-orange-800 border-orange-200',
+            'Short Quiz': 'bg-amber-100 text-amber-800 border-amber-200', 'SGD': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+            'Activity': 'bg-lime-100 text-lime-800 border-lime-200', 'Lecture': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            'General Task': 'bg-slate-100 text-slate-800 border-slate-200'
+        };
+
+        window.showToast = function(msg, isErr=false) {
+            const t = document.getElementById('toast');
+            t.innerHTML = isErr ? `<i class="fa-solid fa-circle-exclamation text-rose-400"></i> <span>${msg}</span>` 
+                                : `<i class="fa-solid fa-circle-check text-emerald-400"></i> <span>${msg}</span>`;
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-32', 'opacity-0'), 3000);
+        };
+
+        // NEW FIX: Copy raw text from memory without encoding it to HTML
+        window.fallbackCopyTextToClipboard = function(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0"; textArea.style.left = "0"; textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus(); textArea.select();
+            try { 
+                document.execCommand('copy'); 
+                window.showToast("Copied safely to clipboard!"); 
+            } catch (err) { 
+                window.showToast("Failed to copy", true); 
+            }
+            document.body.removeChild(textArea);
+        };
+
+        function toLocalDateStr(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getSubjStyle(name) {
+            const s = (window.state.subjects || []).find(x => x.name === name);
+            return s ? s.color : 'bg-slate-100 text-slate-800 border-slate-200';
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('auth-overlay').classList.add('hidden');
+                
+                // Account Settings Update
+                const emailDisplay = document.getElementById('account-email-display');
+                if(emailDisplay) emailDisplay.innerText = user.isAnonymous ? "Anonymous User (Local Device Only)" : user.email;
+                document.getElementById('btn-logout-settings').classList.remove('hidden');
+                
+                document.getElementById('sync-status').innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-blue-400"></i> Syncing...';
+                
+                fbDocRef = doc(db, 'artifacts', 'medportal_v2', 'users', user.uid);
+                
+                if(unsubscribeFB) unsubscribeFB();
+                unsubscribeFB = onSnapshot(fbDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        window.state = { ...window.state, ...data };
+                        
+                        if(!window.state.subjects || window.state.subjects.length === 0) window.state.subjects = [...defaultSubjects];
+                        if(!window.state.acadProfile || !window.state.acadProfile.schedule || Object.keys(window.state.acadProfile.schedule).length === 0) { 
+                            window.state.acadProfile = { year: "3", sem: "1", active: true, validFrom: "2026-08-01", validUntil: "2026-12-20", schedule: base3rdYear1stSem }; 
+                        }
+                    } else {
+                        window.saveState();
+                    }
+                    document.getElementById('sync-status').innerHTML = '<i class="fa-solid fa-cloud text-emerald-500"></i> Live';
+                    populateSubjectDropdowns();
+                    renderAll();
+                });
+            } else {
+                document.getElementById('auth-overlay').classList.remove('hidden');
+                document.getElementById('btn-logout-settings').classList.add('hidden');
+            }
+        });
+
+        window.loginUser = async function() {
+            const e = document.getElementById('auth-email').value;
+            const p = document.getElementById('auth-password').value;
+            const err = document.getElementById('auth-error');
+            const btn = document.getElementById('btn-login');
+            err.classList.add('hidden');
+            
+            if(!e || !p) { err.innerText = "Please enter both email and password."; err.classList.remove('hidden'); return; }
+            
+            try { 
+                btn.innerText = "Connecting...";
+                await signInWithEmailAndPassword(auth, e, p); 
+                btn.innerText = "Log In";
+            } 
+            catch (error) { 
+                btn.innerText = "Log In";
+                if(error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                    err.innerText = "Account not found or incorrect password. If you are new, click Sign Up.";
+                } else if(error.code === 'auth/operation-not-allowed') {
+                    err.innerText = "Email/Password sign-in is turned off in your Firebase Console.";
+                } else {
+                    err.innerText = error.message; 
+                }
+                err.classList.remove('hidden'); 
+            }
+        };
+
+        window.registerUser = async function() {
+            const e = document.getElementById('auth-email').value; const p = document.getElementById('auth-password').value;
+            const err = document.getElementById('auth-error'); err.classList.add('hidden');
+            if(!e || !p) { err.innerText = "Please enter both email and password."; err.classList.remove('hidden'); return; }
+            try { await createUserWithEmailAndPassword(auth, e, p); } 
+            catch (error) { 
+                if(error.code === 'auth/operation-not-allowed') err.innerText = "Email/Password sign-in is turned off in your Firebase Console.";
+                else err.innerText = error.message; 
+                err.classList.remove('hidden'); 
+            }
+        };
+        
+        window.loginAnonymously = async function() {
+            const err = document.getElementById('auth-error'); err.classList.add('hidden');
+            try { await signInAnonymously(auth); }
+            catch (error) { err.innerText = "Anonymous Login failed: " + error.message; err.classList.remove('hidden'); }
+        };
+
+        window.logoutUser = function() { signOut(auth); };
+
+        window.saveState = function() {
+            if (fbDocRef) {
+                document.getElementById('sync-status').innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin text-blue-400"></i> Saving...';
+                setDoc(fbDocRef, window.state).then(() => {
+                    document.getElementById('sync-status').innerHTML = '<i class="fa-solid fa-cloud text-emerald-500"></i> Live';
+                }).catch(e => {
+                    document.getElementById('sync-status').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-500"></i> Error';
+                });
+            }
+            renderAll();
+        };
+
+        window.switchTab = function(tabId) {
+            ['dashboard', 'triage', 'schedule', 'study', 'treasurer', 'settings'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const tab = document.getElementById(`tab-${t}`);
+                if(view) view.classList.add('hidden');
+                if(tab) tab.classList.remove('active', 'border-l-4', 'border-blue-500');
+            });
+            const v = document.getElementById(`view-${tabId}`);
+            const tb = document.getElementById(`tab-${tabId}`);
+            if(v) v.classList.remove('hidden');
+            if(tb) tb.classList.add('active', 'border-l-4', 'border-blue-500');
+            if(tabId === 'schedule') renderSchedule();
+            if(tabId === 'settings') renderSettings();
+        };
+
+        function populateSubjectDropdowns() {
+            const selects = ['task-subject', 'filter-subj', 'event-subj', 'grade-subj', 'tpl-subj'];
+            selects.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) {
+                    const val = el.value;
+                    el.innerHTML = id === 'filter-subj' ? '<option value="All">All Subjects</option>' : '';
+                    window.state.subjects.forEach(s => el.innerHTML += `<option value="${s.name}">${s.name}</option>`);
+                    if(val && window.state.subjects.find(x=>x.name===val)) el.value = val;
+                }
+            });
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderTriage();
+            if(!document.getElementById('view-schedule').classList.contains('hidden')) renderSchedule();
+            renderFinTasks();
+            renderFlashcards();
+            renderPrompts();
+            renderLinks();
+            renderGrades();
+            renderMnemonics();
+            if(!document.getElementById('view-settings').classList.contains('hidden')) renderSettings();
+        }
+
+        let calcVal = '';
+        window.calcPress = function(v) {
+            if(v === 'C') calcVal = '';
+            else if(v === '=') { try { calcVal = eval(calcVal).toString(); } catch(e) { calcVal = 'Err'; } }
+            else calcVal += v;
+            document.getElementById('calc-display').innerText = calcVal || '0';
+        };
+
+        window.quickAddTask = function() {
+            const val = document.getElementById('quick-task-input').value.trim();
+            if(!val) return;
+            window.state.tasks.push({
+                id: Date.now().toString(), name: val, subject: 'General', type: 'General Task', priority: 'Medium',
+                dueDate: toLocalDateStr(new Date()), time: '', notes: '', dateAdded: new Date().toISOString(), completed: false
+            });
+            document.getElementById('quick-task-input').value = '';
+            window.saveState();
+            window.showToast("Quick task added!");
+        };
+
+        function renderDashboard() {
+            const t = window.state.tasks || [];
+            const total = t.length; const completed = t.filter(x => x.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+            
+            document.getElementById('master-progress-bar').style.width = `${pct}%`;
+            document.getElementById('master-progress-text').innerText = `${completed} of ${total} tasks completed`;
+            document.getElementById('master-progress-pct').innerText = `${pct}%`;
+            document.getElementById('total-focus-time').innerHTML = `${window.state.totalFocusMins || 0}<span class="text-xl opacity-75 font-medium ml-1">m</span>`;
+            
+            const hr = new Date().getHours();
+            let greeting = "Good evening"; if (hr < 12) greeting = "Good morning"; else if (hr < 18) greeting = "Good afternoon";
+            const prof = window.state.acadProfile;
+            document.getElementById('greeting-text').innerText = `${greeting}, Doctor. ${prof.year}Y Sem ${prof.sem} snapshot.`;
+
+            const dashTasks = document.getElementById('dash-tasks-list');
+            if (dashTasks) {
+                dashTasks.innerHTML = '';
+                const weight = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                let sortedTasks = [...t].sort((a, b) => {
+                    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                    if (weight[b.priority] !== weight[a.priority]) return weight[b.priority] - weight[a.priority];
+                    return new Date(a.dueDate) - new Date(b.dueDate);
+                });
+                if(sortedTasks.length === 0) dashTasks.innerHTML = `<div class="text-center p-4 text-slate-400 italic text-sm border border-dashed border-slate-200 rounded-xl">No tasks pending!</div>`;
+                sortedTasks.forEach(tk => {
+                    const taskType = tk.type || 'General Task';
+                    dashTasks.innerHTML += `<div class="flex items-center p-3 bg-white rounded-xl border border-slate-200 ${tk.completed ? 'opacity-50' : 'shadow-sm'} mb-2">
+                        <button onclick="toggleTask('${tk.id}')" class="text-xl mr-3 ${tk.completed ? 'text-emerald-500' : 'text-slate-300'}"><i class="fa-${tk.completed ? 'solid' : 'regular'} fa-circle-check"></i></button>
+                        <div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-slate-800 truncate ${tk.completed ? 'line-through' : ''}">${tk.name}</h4>
+                        <div class="flex gap-1 mt-1 text-[9px] overflow-x-auto">
+                            <span class="${tk.priority==='High'?'text-red-600 bg-red-100':(tk.priority==='Medium'?'text-yellow-700 bg-yellow-100':'text-green-700 bg-green-100')} px-1.5 py-0.5 rounded font-bold shrink-0">${tk.priority}</span>
+                            <span class="${getSubjStyle(tk.subject)} border px-1.5 py-0.5 rounded font-bold truncate shrink-0">${tk.subject}</span>
+                            <span class="${typeColors[taskType]||typeColors['General Task']} border px-1.5 py-0.5 rounded font-bold truncate shrink-0">${taskType}</span>
+                        </div></div>
+                        <button onclick="editTask('${tk.id}')" class="text-slate-300 hover:text-blue-500 p-2 ml-1"><i class="fa-solid fa-pen"></i></button>
+                    </div>`;
+                });
+            }
+
+            const deadList = document.getElementById('dash-deadlines-list');
+            if (deadList) {
+                deadList.innerHTML = '';
+                const today = new Date(); today.setHours(0,0,0,0);
+                const critical = t.filter(x => !x.completed && (x.priority === 'High' || x.type === 'Long Quiz' || x.type === 'Short Quiz'));
+                critical.sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
+                
+                if(critical.length === 0) deadList.innerHTML = `<div class="text-center p-4 text-slate-400 italic text-sm border border-dashed border-slate-200 rounded-xl">No immediate threats!</div>`;
+                critical.forEach(tk => {
+                    const due = new Date(tk.dueDate); due.setHours(0,0,0,0);
+                    const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+                    let dText = diffDays < 0 ? 'Overdue!' : diffDays === 0 ? 'Due Today!' : `In ${diffDays} day(s)`;
+                    let dCol = diffDays <= 1 ? 'text-red-600 bg-red-100' : 'text-amber-600 bg-amber-100';
+                    
+                    deadList.innerHTML += `<div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm mb-2 flex justify-between items-center">
+                        <div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-slate-800 truncate">${tk.name}</h4><div class="text-[10px] font-bold text-slate-500 mt-1 uppercase">${tk.subject} • ${tk.type}</div></div>
+                        <div class="text-xs font-black ${dCol} px-2 py-1 rounded ml-2 shrink-0 animate-pulse">${dText}</div>
+                    </div>`;
+                });
+            }
+        }
+
+        let editingTaskId = null;
+
+        window.editTask = function(id) {
+            const t = window.state.tasks.find(x => x.id === id); if(!t) return;
+            document.getElementById('task-name').value = t.name;
+            document.getElementById('task-subject').value = t.subject;
+            document.getElementById('task-type').value = t.type || 'General Task';
+            document.getElementById('task-priority').value = t.priority;
+            document.getElementById('task-due').value = t.dueDate;
+            document.getElementById('task-time').value = t.time || '';
+            document.getElementById('task-notes').value = t.notes || '';
+            
+            editingTaskId = id;
+            const btn = document.getElementById('btn-add-task');
+            btn.innerHTML = '<i class="fa-solid fa-check mr-2"></i> Update Task';
+            btn.className = "w-full bg-emerald-600 hover:bg-emerald-700 text-white p-3 rounded-xl font-bold transition-colors shadow-sm";
+            switchTab('triage'); document.getElementById('view-triage').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.addTask = function() {
+            const n = document.getElementById('task-name').value.trim();
+            const s = document.getElementById('task-subject').value;
+            const ty = document.getElementById('task-type').value; 
+            const p = document.getElementById('task-priority').value;
+            const d = document.getElementById('task-due').value;
+            const tm = document.getElementById('task-time').value;
+            const nt = document.getElementById('task-notes').value.trim();
+            
+            if (!n || !d) return showToast("Task name and Due Date required.", true);
+            
+            if (editingTaskId) {
+                const t = window.state.tasks.find(x => x.id === editingTaskId);
+                if(t) { t.name=n; t.subject=s; t.type=ty; t.priority=p; t.dueDate=d; t.time=tm; t.notes=nt; }
+                editingTaskId = null;
+                const btn = document.getElementById('btn-add-task');
+                btn.innerHTML = '<i class="fa-solid fa-plus mr-2"></i> Add Task to Triage';
+                btn.className = "w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-bold transition-colors shadow-sm";
+                showToast("Task updated!");
+            } else {
+                window.state.tasks.push({
+                    id: Date.now().toString(), name: n, subject: s, type: ty, priority: p, 
+                    dueDate: d, time: tm, notes: nt, dateAdded: new Date().toISOString(), completed: false
+                });
+                showToast("Task added!");
+            }
+            document.getElementById('task-name').value = ''; document.getElementById('task-notes').value = '';
+            window.saveState();
+        };
+
+        window.toggleTask = function(id) {
+            const t = window.state.tasks.find(x => x.id === id);
+            if (t) { t.completed = !t.completed; window.saveState(); }
+        };
+
+        window.deleteTask = function(id) {
+            window.state.tasks = window.state.tasks.filter(x => x.id !== id);
+            window.saveState();
+        };
+
+        // NEW Triage Interface Update (Grouped & Compact)
+        function renderTriage() {
+            const list = document.getElementById('triage-list'); list.innerHTML = '';
+            const fSubj = document.getElementById('filter-subj').value;
+            const fPri = document.getElementById('filter-pri').value;
+            
+            const pBg = { 'High': 'bg-red-50 text-red-700 border-red-200', 'Medium': 'bg-yellow-50 text-yellow-700 border-yellow-200', 'Low': 'bg-green-50 text-green-700 border-green-200' };
+            const pBorder = { 'High': 'border-l-red-500', 'Medium': 'border-l-yellow-500', 'Low': 'border-l-green-500' };
+            
+            let filtered = window.state.tasks;
+            if(fSubj !== 'All') filtered = filtered.filter(x => x.subject === fSubj);
+            if(fPri !== 'All') filtered = filtered.filter(x => x.priority === fPri);
+
+            if(filtered.length === 0) { list.innerHTML = `<div class="text-center p-8 text-slate-400 italic bg-white rounded-xl border border-dashed border-slate-300">No tasks match criteria.</div>`; return; }
+
+            const active = filtered.filter(x => !x.completed);
+            const completed = filtered.filter(x => x.completed);
+            
+            let html = '';
+            
+            // Compact Task Card Template
+            const renderTaskCard = (t) => {
+                const overdue = !t.completed && new Date(t.dueDate) < new Date(new Date().setHours(0,0,0,0));
+                const taskType = t.type || 'General Task';
+                const borderColor = t.completed ? 'border-slate-200' : pBorder[t.priority];
+                
+                return `
+                <div class="p-3 bg-white rounded-lg border border-r border-y border-l-4 ${borderColor} ${t.completed ? 'opacity-60 bg-slate-50' : 'shadow-sm hover:shadow-md transition-shadow'} mb-2 relative flex flex-col sm:flex-row sm:items-center group">
+                    <div class="flex items-start sm:items-center flex-1 min-w-0">
+                        <button onclick="toggleTask('${t.id}')" class="text-2xl mr-3 mt-1 sm:mt-0 ${t.completed ? 'text-emerald-500' : 'text-slate-300 hover:text-emerald-400'} shrink-0"><i class="fa-${t.completed ? 'solid' : 'regular'} fa-circle-check"></i></button>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-slate-800 text-base ${t.completed ? 'line-through text-slate-500' : ''} leading-tight mb-1 pr-2">${t.name}</h3>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${getSubjStyle(t.subject)}">${t.subject}</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${typeColors[taskType]||typeColors['General Task']}">${taskType}</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${pBg[t.priority]} uppercase">${t.priority}</span>
+                                ${overdue ? `<span class="text-[9px] font-bold text-red-500 bg-red-100 px-1.5 py-0.5 rounded border border-red-200 animate-pulse">OVERDUE</span>` : ''}
+                                <span class="text-[10px] text-slate-500 ml-1 font-medium"><i class="fa-regular fa-calendar mr-1"></i>${new Date(t.dueDate).toLocaleDateString()} ${t.time ? `• ${t.time}` : ''}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${t.notes ? `<div class="mt-2 sm:mt-0 sm:ml-4 p-2 bg-slate-50 rounded text-xs text-slate-600 sm:max-w-[200px] w-full break-words italic border border-slate-100 max-h-16 overflow-y-auto"><i class="fa-solid fa-note-sticky text-amber-500 mr-1.5 opacity-50"></i>${t.notes}</div>` : ''}
+                    <div class="mt-2 sm:mt-0 sm:ml-2 flex justify-end shrink-0 border-t sm:border-t-0 border-slate-100 pt-2 sm:pt-0">
+                        <button onclick="editTask('${t.id}')" class="text-slate-400 hover:text-blue-500 p-2 transition-colors"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteTask('${t.id}')" class="text-slate-400 hover:text-red-500 p-2 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>`;
+            };
+
+            const groups = [
+                { name: '🚨 High Priority', tasks: active.filter(x => x.priority === 'High').sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)), color: 'text-red-700 bg-red-50 border-red-200' },
+                { name: '⚡ Medium Priority', tasks: active.filter(x => x.priority === 'Medium').sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)), color: 'text-yellow-700 bg-yellow-50 border-yellow-200' },
+                { name: '🧊 Low Priority', tasks: active.filter(x => x.priority === 'Low').sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)), color: 'text-green-700 bg-green-50 border-green-200' }
+            ];
+
+            groups.forEach(g => {
+                if(g.tasks.length > 0) {
+                    html += `<div class="mb-4">
+                        <h4 class="font-bold text-xs ${g.color} px-3 py-1.5 rounded-t-lg uppercase tracking-wider border-x border-t">${g.name} (${g.tasks.length})</h4>
+                        <div class="bg-slate-50/50 p-2 rounded-b-lg rounded-tr-lg border border-slate-200 shadow-inner">
+                            ${g.tasks.map(t => renderTaskCard(t)).join('')}
+                        </div>
+                    </div>`;
+                }
+            });
+
+            if(completed.length > 0) {
+                html += `<div class="mt-6 pt-4 border-t border-slate-200">
+                    <h4 class="font-bold text-xs text-slate-500 mb-3 uppercase tracking-wider bg-slate-100 px-3 py-1.5 rounded-lg w-max shadow-sm"><i class="fa-solid fa-check-double mr-2"></i>Completed Tasks (${completed.length})</h4>
+                    <div class="opacity-70 space-y-2 pl-2 border-l-2 border-slate-200">
+                        ${completed.sort((a,b) => new Date(b.dueDate) - new Date(a.dueDate)).map(t => renderTaskCard(t)).join('')}
+                    </div>
+                </div>`;
+            }
+
+            list.innerHTML = html;
+        }
+
+        let currentSchedView = 'daily';
+        let currentDate = new Date();
+
+        window.changeDate = function(dir) {
+            if(currentSchedView === 'daily') currentDate.setDate(currentDate.getDate() + dir);
+            else if (currentSchedView === 'weekly') currentDate.setDate(currentDate.getDate() + (dir * 7));
+            else if (currentSchedView === 'monthly') currentDate.setMonth(currentDate.getMonth() + dir);
+            renderSchedule();
+        };
+
+        window.openDayModal = function(y, m, d) {
+            const date = new Date(y, m, d);
+            const dStr = toLocalDateStr(date);
+            const dayOfWeekStr = date.getDay().toString();
+            
+            document.getElementById('day-modal-title').innerText = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+            
+            const content = document.getElementById('day-modal-content');
+            let html = '';
+            
+            let applies = false;
+            const tpl = window.state.acadProfile || {};
+            if(tpl && tpl.active && tpl.validFrom && tpl.validUntil) {
+                if(dStr >= tpl.validFrom && dStr <= tpl.validUntil) applies = true;
+            }
+            const classesToday = applies && tpl.schedule ? (tpl.schedule[dayOfWeekStr] || []) : [];
+            const events = (window.state.schedule||[]).filter(x=>x.date===dStr);
+            
+            html += `<h4 class="font-bold text-sm text-slate-500 uppercase tracking-wider mb-2"><i class="fa-solid fa-school mr-2 text-indigo-500"></i>Classes & Events</h4>`;
+            if (classesToday.length === 0 && events.length === 0) {
+                html += `<p class="text-sm text-slate-400 italic mb-4 bg-white p-3 rounded-lg border border-dashed border-slate-200">No events scheduled.</p>`;
+            } else {
+                html += `<div class="space-y-2 mb-6">`;
+                classesToday.forEach(e => {
+                    html += `<div class="p-3 rounded-lg border bg-white ${getSubjStyle(e.subj)} flex justify-between items-center"><span class="font-bold text-sm">${e.title}</span><span class="text-[10px] px-2 py-1 bg-white/50 rounded font-black tracking-wide">${e.time || 'All Day'}</span></div>`;
+                });
+                events.forEach(e => {
+                    html += `<div class="p-3 rounded-lg border border-slate-200 bg-white flex justify-between items-center shadow-sm"><span class="font-bold text-sm text-slate-700">${e.title}</span><span class="text-[10px] px-2 py-1 bg-slate-100 rounded font-black text-slate-500 tracking-wide">${e.time || 'All Day'}</span></div>`;
+                });
+                html += `</div>`;
+            }
+            
+            const tasks = (window.state.tasks||[]).filter(x=>x.dueDate===dStr);
+            html += `<h4 class="font-bold text-sm text-slate-500 uppercase tracking-wider mb-2"><i class="fa-solid fa-list-check mr-2 text-rose-500"></i>Tasks Due</h4>`;
+            if (tasks.length === 0) {
+                html += `<p class="text-sm text-slate-400 italic bg-white p-3 rounded-lg border border-dashed border-slate-200">No tasks due.</p>`;
+            } else {
+                html += `<div class="space-y-2">`;
+                tasks.forEach(t => {
+                    const taskType = t.type || 'General Task';
+                    html += `<div class="p-3 rounded-lg border bg-white flex items-start gap-3 ${t.completed ? 'opacity-60 bg-slate-50 border-slate-200' : 'shadow-sm border-slate-200'}">
+                        <button onclick="event.stopPropagation(); toggleTask('${t.id}'); openDayModal(${y},${m},${d})" class="text-xl shrink-0 mt-0.5 ${t.completed ? 'text-emerald-500' : 'text-slate-300 hover:text-emerald-400'}"><i class="fa-${t.completed ? 'solid' : 'regular'} fa-circle-check"></i></button>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-sm ${t.completed ? 'line-through text-slate-500' : 'text-slate-800'} break-words">${t.name}</div>
+                            <div class="flex gap-1 mt-1 flex-wrap">
+                                <span class="text-[9px] px-1.5 py-0.5 rounded border font-bold bg-white ${getSubjStyle(t.subject)}">${t.subject}</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded border font-bold bg-white ${typeColors[taskType]||typeColors['General Task']}">${taskType}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+            
+            content.innerHTML = html;
+            document.getElementById('day-modal').classList.remove('hidden');
+        };
+        
+        window.closeDayModal = function(e) {
+            if(e && e.target.id !== 'day-modal') return;
+            document.getElementById('day-modal').classList.add('hidden');
+            renderSchedule(); 
+        };
+
+        window.setScheduleView = function(view) {
+            currentSchedView = view;
+            const act = "px-4 py-1.5 rounded text-sm font-medium bg-white shadow-sm text-slate-800";
+            const inact = "px-4 py-1.5 rounded text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors";
+            document.getElementById('btn-view-daily').className = view === 'daily' ? act : inact;
+            document.getElementById('btn-view-weekly').className = view === 'weekly' ? act : inact;
+            document.getElementById('btn-view-monthly').className = view === 'monthly' ? act : inact;
+            renderSchedule();
+        };
+
+        window.addScheduleEvent = function() {
+            const t = document.getElementById('event-title').value.trim();
+            const d = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value;
+            const subj = document.getElementById('event-subj').value;
+            if(!t || !d) return showToast("Title and Date required.", true);
+            window.state.schedule.push({ id: Date.now().toString(), title: t, date: d, time: time, subj: subj });
+            document.getElementById('event-title').value = '';
+            window.saveState(); showToast("Event saved!");
+        };
+
+        window.deleteScheduleEvent = function(id) {
+            window.state.schedule = window.state.schedule.filter(x => x.id !== id); window.saveState();
+        };
+
+        function renderSchedule() {
+            const c = document.getElementById('schedule-container');
+            const tpl = window.state.acadProfile;
+            
+            let titleText = "";
+            if (currentSchedView === 'daily') titleText = currentDate.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+            else if (currentSchedView === 'weekly') {
+                const s = new Date(currentDate); s.setDate(s.getDate() - s.getDay() + (s.getDay()===0?-6:1));
+                const e = new Date(s); e.setDate(s.getDate() + 6);
+                titleText = `${s.toLocaleDateString('en-US',{month:'short', day:'numeric'})} - ${e.toLocaleDateString('en-US',{month:'short', day:'numeric'})}`;
+            } else titleText = currentDate.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+
+            const navHtml = `<div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-4">
+                <button onclick="changeDate(-1)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600 font-bold"><i class="fa-solid fa-chevron-left"></i></button>
+                <h3 class="text-lg font-black text-slate-700">${titleText}</h3>
+                <button onclick="changeDate(1)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600 font-bold"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>`;
+
+            if (currentSchedView === 'daily') {
+                const dStr = toLocalDateStr(currentDate);
+                const dayOfWeekStr = currentDate.getDay().toString();
+                
+                let applies = false;
+                if(tpl && tpl.active && tpl.validFrom && tpl.validUntil) {
+                    if(dStr >= tpl.validFrom && dStr <= tpl.validUntil) applies = true;
+                }
+                const classesToday = applies && tpl.schedule ? (tpl.schedule[dayOfWeekStr] || []) : [];
+                const events = window.state.schedule.filter(x => x.date === dStr);
+                const tasks = window.state.tasks.filter(x => x.dueDate === dStr);
+
+                let html = navHtml + `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 min-h-[400px]">`;
+                
+                // Left: Schedule
+                html += `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-inner flex flex-col gap-3">
+                    <h4 class="font-bold text-slate-700 border-b border-slate-200 pb-2"><i class="fa-solid fa-school text-indigo-500 mr-2"></i>Classes & Events</h4>`;
+                if(!applies) html += `<div class="text-xs bg-amber-50 text-amber-700 border border-amber-200 p-2 rounded"><i class="fa-solid fa-info-circle mr-1"></i> Outside semester template dates.</div>`;
+                if(classesToday.length===0 && events.length===0) html += `<p class="text-sm text-slate-400 italic mt-2">No events today.</p>`;
+                
+                [...classesToday, ...events].sort((a,b) => (a.time||'').localeCompare(b.time||'')).forEach(e => {
+                    html += `<div class="p-3 rounded-lg shadow-sm border ${getSubjStyle(e.subj)} flex justify-between items-center group bg-white">
+                        <div><div class="font-bold text-sm">${e.title} ${!e.id ? '<i class="fa-solid fa-repeat ml-1 text-[10px] opacity-50" title="Recurring Template"></i>' : ''}</div><div class="text-xs opacity-80 mt-0.5">${e.time || 'All Day'}</div></div>
+                        ${e.id ? `<button onclick="deleteScheduleEvent('${e.id}')" class="text-slate-400 hover:text-red-500 p-2 ml-2"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                    </div>`;
+                });
+                html += `</div>`;
+
+                // Right: Task Checklist
+                html += `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-inner flex flex-col gap-3">
+                    <h4 class="font-bold text-slate-700 border-b border-slate-200 pb-2"><i class="fa-solid fa-list-check text-rose-500 mr-2"></i>Tasks Due Today</h4>`;
+                if(tasks.length===0) html += `<p class="text-sm text-slate-400 italic mt-2">No tasks due today.</p>`;
+                
+                tasks.sort((a,b) => a.completed - b.completed).forEach(t => {
+                    const taskType = t.type || 'General Task';
+                    html += `<div class="flex items-start p-3 bg-white rounded-lg border ${t.completed ? 'border-slate-100 opacity-60' : 'border-slate-200 shadow-sm'} gap-3">
+                        <button onclick="toggleTask('${t.id}')" class="text-xl mt-0.5 ${t.completed ? 'text-emerald-500' : 'text-slate-300'}"><i class="fa-${t.completed ? 'solid' : 'regular'} fa-circle-check"></i></button>
+                        <div class="flex-1 min-w-0"><h3 class="font-bold text-sm truncate ${t.completed ? 'line-through text-slate-500' : 'text-slate-800'}">${t.name}</h3>
+                        <div class="flex gap-1 mt-1 text-[9px]"><span class="px-1.5 py-0.5 rounded border font-bold ${getSubjStyle(t.subject)}">${t.subject}</span><span class="px-1.5 py-0.5 rounded border font-bold ${typeColors[taskType]||typeColors['General Task']}">${taskType}</span></div></div>
+                    </div>`;
+                });
+                c.innerHTML = html + `</div></div>`;
+
+            } else if (currentSchedView === 'weekly') {
+                const s = new Date(currentDate); s.setDate(s.getDate() - s.getDay() + (s.getDay()===0?-6:1));
+                let html = navHtml + `<div class="flex flex-col gap-4 pb-4 h-full">`;
+                const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                
+                for(let i=0; i<7; i++) {
+                    const d = new Date(s); d.setDate(s.getDate() + i);
+                    const dStr = toLocalDateStr(d);
+                    const dayOfWeekStr = d.getDay().toString();
+                    const isToday = dStr === toLocalDateStr(new Date());
+                    
+                    let applies = false;
+                    if(tpl && tpl.active && tpl.validFrom && tpl.validUntil) {
+                        if(dStr >= tpl.validFrom && dStr <= tpl.validUntil) applies = true;
+                    }
+                    const classesToday = applies && tpl.schedule ? (tpl.schedule[dayOfWeekStr] || []) : [];
+                    const dayEvents = window.state.schedule.filter(x => x.date === dStr);
+                    const dayTasks = window.state.tasks.filter(x => x.dueDate === dStr && !x.completed);
+
+                    html += `<div class="flex flex-col md:flex-row border ${isToday ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200 bg-white'} rounded-xl overflow-hidden shadow-sm">
+                            <div class="${isToday ? 'bg-indigo-100 text-indigo-900' : 'bg-slate-50 text-slate-700'} p-4 md:w-28 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 flex md:flex-col justify-between md:justify-center items-center text-center">
+                                <div class="font-bold text-lg">${days[i]}</div>
+                                <div class="text-xs uppercase font-bold tracking-wider">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+                            </div>
+                            <div class="p-4 flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-regular fa-clock mr-1"></i> Events</h5>`;
+                                    
+                    classesToday.forEach(e => html += `<div class="p-2 rounded shadow-sm text-xs border bg-white ${getSubjStyle(e.subj)}"><div class="font-bold truncate">${e.title}</div><div class="text-[9px] font-semibold tracking-wide">${e.time}</div></div>`);
+                    dayEvents.forEach(e => html += `<div class="bg-white border border-slate-300 p-2 rounded shadow-sm text-xs flex justify-between relative group"><div class="font-bold text-slate-800 truncate">${e.title}</div><button onclick="deleteScheduleEvent('${e.id}')" class="text-slate-400 hover:text-red-500 p-1 ml-1"><i class="fa-solid fa-xmark"></i></button></div>`);
+                    if (classesToday.length === 0 && dayEvents.length === 0) html += `<div class="text-xs text-slate-400 italic">No events</div>`;
+                    
+                    html += `   </div><div class="space-y-2">
+                                    <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-list-check mr-1"></i> Tasks</h5>`;
+                    
+                    dayTasks.forEach(t => {
+                        const taskType = t.type || 'General Task';
+                        html += `<button onclick="toggleTask('${t.id}')" class="bg-white ${getSubjStyle(t.subject)} p-2 rounded shadow-sm text-xs border flex flex-col gap-1 w-full text-left hover:opacity-80 transition-opacity">
+                            <div class="font-bold text-slate-800 break-words w-full flex items-start"><i class="fa-solid fa-circle-exclamation text-rose-500 mr-1.5 mt-0.5 shrink-0"></i>${t.name}</div>
+                            <div class="flex flex-wrap gap-1 text-[9px] mt-1 ml-4"><span class="px-1.5 py-0.5 bg-white/70 rounded border border-white font-bold">${t.subject}</span><span class="px-1.5 py-0.5 bg-white/70 rounded border border-white font-bold ${typeColors[taskType]||typeColors['General Task']}">${taskType}</span></div>
+                        </button>`;
+                    });
+                    if (dayTasks.length === 0) html += `<div class="text-xs text-slate-400 italic">No tasks</div>`;
+                    
+                    html += `   </div></div></div>`;
+                }
+                c.innerHTML = html + `</div>`;
+            } else {
+                const sMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const eMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                const pad = sMonth.getDay() === 0 ? 6 : sMonth.getDay() - 1; 
+                
+                let html = navHtml + `<div class="grid grid-cols-7 gap-1 md:gap-2 h-full">`;
+                ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(d => html += `<div class="text-center font-bold text-slate-500 text-[10px] md:text-xs py-2 bg-slate-100 rounded">${d}</div>`);
+                for(let i=0; i<pad; i++) html += `<div class="p-1 min-h-[80px] md:min-h-[100px]"></div>`;
+                
+                for(let i=1; i<=eMonth.getDate(); i++) {
+                    const d = new Date(currentDate.getFullYear(), currentDate.getMonth(), i);
+                    const dStr = toLocalDateStr(d);
+                    const dayOfWeekStr = d.getDay().toString();
+                    const isToday = dStr === toLocalDateStr(new Date());
+                    
+                    html += `<div onclick="openDayModal(${d.getFullYear()}, ${d.getMonth()}, ${d.getDate()})" class="p-1 border ${isToday ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white'} rounded-lg min-h-[80px] md:min-h-[100px] flex flex-col overflow-hidden cursor-pointer hover:ring-2 hover:ring-indigo-300 transition-all">
+                        <div class="text-[10px] md:text-xs font-bold ${isToday ? 'text-indigo-700 bg-indigo-200 w-5 h-5 flex items-center justify-center rounded-full' : 'text-slate-400'} ml-auto mb-1">${i}</div>
+                        <div class="space-y-1 overflow-y-auto flex-1 no-scrollbar">`;
+                    
+                    let applies = false;
+                    if(tpl && tpl.active && tpl.validFrom && tpl.validUntil) {
+                        if(dStr >= tpl.validFrom && dStr <= tpl.validUntil) applies = true;
+                    }
+                    const classesToday = applies && tpl.schedule ? (tpl.schedule[dayOfWeekStr] || []) : [];
+                    
+                    classesToday.forEach(e => html += `<div class="text-[8px] md:text-[9px] truncate p-1 rounded font-medium border bg-white ${getSubjStyle(e.subj)}">${e.title}</div>`);
+                    (window.state.schedule||[]).filter(x=>x.date===dStr).forEach(e => html += `<div class="text-[8px] md:text-[9px] truncate p-1 rounded bg-slate-100 border border-slate-300 font-bold">${e.title}</div>`);
+                    
+                    (window.state.tasks||[]).filter(x=>x.dueDate===dStr && !x.completed).forEach(t => {
+                        const taskType = t.type || 'General Task';
+                        html += `<button onclick="event.stopPropagation(); toggleTask('${t.id}')" class="text-[8px] md:text-[9px] text-left w-full p-1 rounded border font-bold bg-white ${getSubjStyle(t.subject)} hover:opacity-80 transition-opacity flex flex-col mb-1 leading-tight">
+                            <span class="truncate w-full block">${t.name}</span>
+                            <span class="text-[7px] opacity-80 truncate w-full font-medium mt-[1px] block">${t.subject}</span>
+                        </button>`;
+                    });
+                    
+                    html += `</div></div>`;
+                }
+                c.innerHTML = html + `</div>`;
+            }
+        }
+
+        let timerInt; let timeRem = 25 * 60; let isRun = false;
+        window.setTimer = function(mins) {
+            clearInterval(timerInt); isRun = false; timeRem = mins * 60;
+            document.getElementById('timer-display').innerText = `${mins.toString().padStart(2, '0')}:00`;
+            const btn = document.getElementById('btn-timer-toggle');
+            btn.innerText = "Start"; btn.className = "flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-bold transition-colors";
+        };
+
+        window.toggleTimer = function() {
+            const btn = document.getElementById('btn-timer-toggle');
+            if (isRun) {
+                clearInterval(timerInt);
+                btn.innerText = "Resume"; btn.className = "flex-1 bg-amber-500 hover:bg-amber-600 text-white py-3 rounded-xl font-bold transition-colors";
+            } else {
+                timerInt = setInterval(() => {
+                    timeRem--;
+                    const m = Math.floor(timeRem / 60).toString().padStart(2, '0');
+                    const s = (timeRem % 60).toString().padStart(2, '0');
+                    document.getElementById('timer-display').innerText = `${m}:${s}`;
+                    if (timeRem <= 0) {
+                        clearInterval(timerInt); showToast("Focus Complete!");
+                        if (document.getElementById('timer-display').innerText === "00:00") { window.state.totalFocusMins += 25; window.saveState(); }
+                    }
+                }, 1000);
+                btn.innerText = "Pause"; btn.className = "flex-1 bg-rose-500 hover:bg-rose-600 text-white py-3 rounded-xl font-bold transition-colors";
+            }
+            isRun = !isRun;
+        };
+        window.resetTimer = function() { window.setTimer(25); };
+
+        window.addLink = function() {
+            const title = document.getElementById('link-name').value.trim();
+            const url = document.getElementById('link-url').value.trim();
+            if(!title || !url) return;
+            window.state.links.push({ id: Date.now().toString(), title, url });
+            document.getElementById('link-name').value = ''; document.getElementById('link-url').value = '';
+            window.saveState();
+        };
+        window.deleteLink = function(id) { window.state.links = window.state.links.filter(l => l.id !== id); window.saveState(); };
+        function renderLinks() {
+            const c = document.getElementById('links-container'); c.innerHTML = '';
+            window.state.links.forEach(l => {
+                c.innerHTML += `<div class="flex justify-between items-center bg-slate-50 border border-slate-100 p-3 rounded-lg shadow-sm mb-2">
+                    <a href="${l.url}" target="_blank" class="font-medium text-blue-600 hover:underline truncate"><i class="fa-solid fa-link text-xs opacity-50 mr-2"></i>${l.title}</a>
+                    <button onclick="deleteLink('${l.id}')" class="text-slate-300 hover:text-red-500 p-2 ml-2"><i class="fa-solid fa-trash-can"></i></button>
+                </div>`;
+            });
+        }
+
+        window.addPrompt = function() {
+            const t = document.getElementById('prompt-title').value.trim();
+            const p = document.getElementById('prompt-text').value.trim();
+            if(!t || !p) return;
+            window.state.prompts.push({ id: Date.now().toString(), title: t, text: p });
+            document.getElementById('prompt-title').value = ''; document.getElementById('prompt-text').value = '';
+            window.saveState();
+        };
+        window.deletePrompt = function(id) { window.state.prompts = window.state.prompts.filter(x => x.id !== id); window.saveState(); };
+        
+        // NEW DIRECT MEMORY COPY (Bypasses URL Encoding)
+        window.copyPromptText = function(id) {
+            const p = window.state.prompts.find(x => x.id === id);
+            if(p) window.fallbackCopyTextToClipboard(p.text);
+        };
+
+        // NEW SEARCHABLE PROMPTS
+        window.renderPrompts = function() {
+            const c = document.getElementById('prompts-container'); c.innerHTML = '';
+            const q = (document.getElementById('prompt-search')?.value || '').toLowerCase();
+            
+            const filtered = window.state.prompts.filter(p => p.title.toLowerCase().includes(q) || p.text.toLowerCase().includes(q));
+            
+            if (filtered.length === 0) {
+                c.innerHTML = `<div class="text-center p-4 text-slate-400 italic text-sm">No prompts found.</div>`;
+                return;
+            }
+
+            filtered.forEach(p => {
+                // Notice the button click passes ONLY the ID, not the raw text.
+                c.innerHTML += `<div class="border border-emerald-200 bg-emerald-50 p-4 rounded-xl shadow-sm mb-3">
+                    <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-emerald-800 text-sm">${p.title}</h4><button onclick="deletePrompt('${p.id}')" class="text-slate-400 hover:text-red-500 p-1 ml-2"><i class="fa-solid fa-trash-can"></i></button></div>
+                    <div class="text-xs text-slate-600 whitespace-pre-wrap mb-3 border border-emerald-100 bg-white p-3 rounded shadow-inner select-text break-words">${p.text}</div>
+                    <button onclick="copyPromptText('${p.id}')" class="w-full bg-emerald-600 border border-emerald-700 text-white py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 transition-colors shadow-sm"><i class="fa-regular fa-copy mr-1"></i> Copy Full Prompt</button>
+                </div>`;
+            });
+        }
+
+        let fcViewMode = 'due';
+        window.setFCView = function(view) {
+            fcViewMode = view;
+            document.getElementById('btn-fc-due').className = view === 'due' ? "px-3 py-1 rounded text-xs font-medium bg-white shadow-sm text-slate-800" : "px-3 py-1 rounded text-xs font-medium text-slate-500 hover:text-slate-800";
+            document.getElementById('btn-fc-all').className = view === 'all' ? "px-3 py-1 rounded text-xs font-medium bg-white shadow-sm text-slate-800" : "px-3 py-1 rounded text-xs font-medium text-slate-500 hover:text-slate-800";
+            renderFlashcards();
+        };
+        window.addFC = function() {
+            const f = document.getElementById('fc-front').value.trim(); const b = document.getElementById('fc-back').value.trim();
+            if(!f || !b) return;
+            window.state.flashcards.push({ id: Date.now().toString(), front: f, back: b, show: false, nextReview: toLocalDateStr(new Date()) });
+            document.getElementById('fc-front').value = ''; document.getElementById('fc-back').value = '';
+            window.saveState();
+        };
+        window.toggleFC = function(id) { const fc = window.state.flashcards.find(x => x.id === id); if(fc) { fc.show = !fc.show; renderFlashcards(); } };
+        window.reviewFC = function(id, d) {
+            event.stopPropagation(); const fc = window.state.flashcards.find(x => x.id === id);
+            if(fc) { const n = new Date(); n.setDate(n.getDate() + d); fc.nextReview = toLocalDateStr(n); fc.show = false; window.saveState(); showToast(`Review in ${d}d!`); }
+        };
+        window.deleteFC = function(id) { event.stopPropagation(); window.state.flashcards = window.state.flashcards.filter(x => x.id !== id); window.saveState(); };
+        function renderFlashcards() {
+            const c = document.getElementById('flashcards-container'); c.innerHTML = '';
+            const today = toLocalDateStr(new Date());
+            const due = window.state.flashcards.filter(x => !x.nextReview || x.nextReview <= today);
+            document.getElementById('fc-due-count').innerText = `${due.length} Due`;
+            const cards = fcViewMode === 'due' ? due : window.state.flashcards;
+            if(cards.length === 0) c.innerHTML = `<div class="text-center p-6 text-slate-400 italic bg-slate-50 rounded-xl border border-dashed border-slate-200">No cards.</div>`;
+            cards.forEach(fc => {
+                c.innerHTML += `<div class="border ${fc.show ? 'border-purple-300 bg-purple-50' : 'border-purple-200 bg-white'} p-4 rounded-xl flex flex-col justify-center items-center text-center cursor-pointer min-h-[160px] relative shadow-sm" onclick="toggleFC('${fc.id}')">
+                    <button onclick="deleteFC('${fc.id}')" class="absolute top-2 right-2 text-slate-300 hover:text-red-500 p-2 z-10"><i class="fa-solid fa-trash-can"></i></button>
+                    ${fc.show ? `<div class="text-sm text-purple-800 whitespace-pre-wrap font-medium mb-12">${fc.back}</div><div class="absolute bottom-2 left-2 right-2 flex gap-1 justify-center z-10"><button onclick="reviewFC('${fc.id}', 1)" class="flex-1 bg-rose-100 text-rose-700 py-1.5 rounded text-xs font-bold">Hard (1d)</button><button onclick="reviewFC('${fc.id}', 3)" class="flex-1 bg-amber-100 text-amber-700 py-1.5 rounded text-xs font-bold">Good (3d)</button><button onclick="reviewFC('${fc.id}', 7)" class="flex-1 bg-emerald-100 text-emerald-700 py-1.5 rounded text-xs font-bold">Easy (7d)</button></div>` : `<div class="text-lg font-bold text-slate-700">${fc.front}</div><div class="absolute bottom-2 text-[10px] text-slate-400 font-bold">CLICK TO FLIP</div>`}
+                </div>`;
+            });
+        }
+
+        window.addMnemonic = function() {
+            const a = document.getElementById('mn-acronym').value.trim(); const m = document.getElementById('mn-meaning').value.trim();
+            if(!a || !m) return;
+            window.state.mnemonics.push({ id: Date.now().toString(), acronym: a, meaning: m });
+            document.getElementById('mn-acronym').value = ''; document.getElementById('mn-meaning').value = '';
+            window.saveState();
+        };
+        window.deleteMnemonic = function(id) { window.state.mnemonics = window.state.mnemonics.filter(x => x.id !== id); window.saveState(); };
+        function renderMnemonics() {
+            const c = document.getElementById('mnemonics-container'); c.innerHTML = '';
+            window.state.mnemonics.forEach(m => {
+                c.innerHTML += `<div class="bg-amber-50 border border-amber-200 p-4 rounded-xl shadow-sm relative flex flex-col"><button onclick="deleteMnemonic('${m.id}')" class="absolute top-2 right-2 text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-trash-can"></i></button><h4 class="font-black text-amber-800 text-lg mb-2 tracking-wider">${m.acronym}</h4><p class="text-sm text-slate-700 whitespace-pre-wrap font-medium flex-1">${m.meaning}</p></div>`;
+            });
+        }
+
+        window.addGrade = function() {
+            const s = document.getElementById('grade-subj').value; const n = document.getElementById('grade-name').value.trim();
+            const scr = parseFloat(document.getElementById('grade-score').value); const tot = parseFloat(document.getElementById('grade-total').value);
+            if(!n || isNaN(scr) || isNaN(tot) || tot === 0) return showToast("Valid details required.", true);
+            window.state.grades.push({ id: Date.now().toString(), subject: s, name: n, score: scr, total: tot });
+            document.getElementById('grade-name').value=''; document.getElementById('grade-score').value=''; document.getElementById('grade-total').value='';
+            window.saveState();
+        };
+        window.deleteGrade = function(id) { window.state.grades = window.state.grades.filter(x => x.id !== id); window.saveState(); };
+        function renderGrades() {
+            const c = document.getElementById('grades-container'); c.innerHTML = '';
+            const gChart = document.getElementById('grades-chart'); gChart.innerHTML = '';
+            
+            const subjMap = {};
+            window.state.grades.forEach(g => {
+                if(!subjMap[g.subject]) subjMap[g.subject] = { s:0, t:0 };
+                subjMap[g.subject].s += g.score; subjMap[g.subject].t += g.total;
+            });
+            
+            const keys = Object.keys(subjMap);
+            if(keys.length === 0) {
+                gChart.innerHTML = `<div class="text-xs text-slate-400 italic absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">No grade data yet.</div>`;
+            } else {
+                keys.forEach(k => {
+                    const pct = (subjMap[k].s / subjMap[k].t) * 100;
+                    const h = Math.max(5, pct); 
+                    let col = 'bg-emerald-400'; if(pct<85) col='bg-blue-400'; if(pct<75) col='bg-amber-400'; if(pct<60) col='bg-rose-500';
+                    gChart.innerHTML += `<div class="flex flex-col justify-end items-center flex-1 h-full group relative">
+                        <div class="absolute -top-6 bg-slate-800 text-white text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 whitespace-nowrap pointer-events-none">${k}: ${pct.toFixed(1)}%</div>
+                        <div class="w-full max-w-[40px] rounded-t-sm transition-all duration-500 ${col}" style="height: ${h}%"></div>
+                        <div class="text-[9px] text-slate-500 truncate w-full text-center mt-1 font-bold">${k.substring(0,4)}</div>
+                    </div>`;
+                });
+            }
+
+            [...window.state.grades].reverse().forEach(g => {
+                const pct = Math.round((g.score / g.total) * 100);
+                const col = pct >= 75 ? 'text-emerald-600' : 'text-rose-600';
+                c.innerHTML += `<div class="flex justify-between items-center bg-white border border-slate-100 p-3 rounded-lg shadow-sm mb-2">
+                    <div class="min-w-0 flex-1 pr-2">
+                        <div class="font-bold text-slate-800 text-sm truncate">${g.name} <span class="text-[9px] font-bold text-slate-500 ml-1 border border-slate-200 px-1.5 py-0.5 rounded bg-slate-50 uppercase">${g.subject}</span></div>
+                        <div class="text-xs text-slate-500 mt-1">Score: ${g.score} / ${g.total}</div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0"><div class="text-lg font-black ${col}">${pct}%</div><button onclick="deleteGrade('${g.id}')" class="text-slate-300 hover:text-red-500 p-2"><i class="fa-solid fa-trash-can"></i></button></div>
+                </div>`;
+            });
+        }
+
+        window.addFinTask = function() {
+            const n = document.getElementById('fin-task-name').value.trim(); const d = document.getElementById('fin-task-due').value;
+            if(!n) return;
+            window.state.finTasks.push({ id: Date.now().toString(), name: n, dueDate: d || 'No Date', completed: false });
+            document.getElementById('fin-task-name').value = ''; window.saveState();
+        };
+        window.toggleFinTask = function(id) { const t = window.state.finTasks.find(x => x.id === id); if(t) { t.completed = !t.completed; window.saveState(); } };
+        window.deleteFinTask = function(id) { window.state.finTasks = window.state.finTasks.filter(x => x.id !== id); window.saveState(); };
+        function renderFinTasks() {
+            const list = document.getElementById('fin-task-list'); list.innerHTML = '';
+            [...window.state.finTasks].sort((a,b) => a.completed - b.completed).forEach(t => {
+                list.innerHTML += `<div class="flex items-center p-4 bg-white rounded-xl border border-slate-200 ${t.completed ? 'opacity-50' : 'shadow-sm'} mb-3">
+                    <button onclick="toggleFinTask('${t.id}')" class="text-2xl mr-4 ${t.completed ? 'text-emerald-500' : 'text-slate-300'} p-2"><i class="fa-${t.completed ? 'solid' : 'regular'} fa-circle-check"></i></button>
+                    <div class="flex-1"><h3 class="font-bold ${t.completed ? 'line-through text-slate-500' : 'text-slate-800'}">${t.name}</h3><div class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i> ${t.dueDate}</div></div>
+                    <button onclick="deleteFinTask('${t.id}')" class="ml-4 text-slate-400 hover:text-red-500 p-3"><i class="fa-solid fa-trash-can"></i></button>
+                </div>`;
+            });
+        }
+
+        window.saveProfileSettings = function() {
+            const y = document.getElementById('set-year').value;
+            const s = document.getElementById('set-sem').value;
+            const vf = document.getElementById('set-valid-from').value;
+            const vu = document.getElementById('set-valid-until').value;
+            
+            window.state.acadProfile.year = y;
+            window.state.acadProfile.sem = s;
+            window.state.acadProfile.validFrom = vf;
+            window.state.acadProfile.validUntil = vu;
+            window.saveState();
+            showToast("Profile Settings Saved");
+        };
+
+        window.addSubject = function() {
+            const name = document.getElementById('new-subj-name').value.trim();
+            if(!name) return;
+            if(window.state.subjects.find(x => x.name.toLowerCase() === name.toLowerCase())) return showToast("Subject already exists.", true);
+            
+            const color = colorPalette[window.state.subjects.length % colorPalette.length];
+            window.state.subjects.push({ name, color });
+            document.getElementById('new-subj-name').value = '';
+            populateSubjectDropdowns();
+            window.saveState();
+        };
+
+        window.deleteSubject = function(name) {
+            if(name === 'General') return showToast("Cannot delete General.", true);
+            window.state.subjects = window.state.subjects.filter(x => x.name !== name);
+            populateSubjectDropdowns();
+            window.saveState();
+        };
+
+        window.addTemplateClass = function() {
+            const d = document.getElementById('tpl-day').value;
+            const t = document.getElementById('tpl-time').value;
+            const s = document.getElementById('tpl-subj').value;
+            const title = document.getElementById('tpl-title').value.trim();
+            
+            if(!t || !title) return showToast("Time and Title required.", true);
+            
+            if(!window.state.acadProfile.schedule) window.state.acadProfile.schedule = {};
+            if(!window.state.acadProfile.schedule[d]) window.state.acadProfile.schedule[d] = [];
+            
+            window.state.acadProfile.schedule[d].push({ id: Date.now().toString(), time: t, subj: s, title: title });
+            document.getElementById('tpl-title').value = '';
+            window.saveState();
+        };
+
+        window.deleteTemplateClass = function(dayStr, id) {
+            if(window.state.acadProfile.schedule[dayStr]) {
+                window.state.acadProfile.schedule[dayStr] = window.state.acadProfile.schedule[dayStr].filter(x => x.id !== id);
+                window.saveState();
+            }
+        };
+
+        function renderSettings() {
+            const p = window.state.acadProfile;
+            document.getElementById('set-year').value = p.year;
+            document.getElementById('set-sem').value = p.sem;
+            document.getElementById('set-valid-from').value = p.validFrom || '';
+            document.getElementById('set-valid-until').value = p.validUntil || '';
+            
+            const sList = document.getElementById('subjects-list'); sList.innerHTML = '';
+            window.state.subjects.forEach(s => {
+                sList.innerHTML += `<div class="flex justify-between items-center p-2 bg-slate-50 rounded border border-slate-100">
+                    <span class="text-xs font-bold px-2 py-1 rounded border ${s.color}">${s.name}</span>
+                    ${s.name !== 'General' ? `<button onclick="deleteSubject('${s.name}')" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                </div>`;
+            });
+
+            const tList = document.getElementById('template-classes-list'); tList.innerHTML = '';
+            const dayNames = { "1":"Monday", "2":"Tuesday", "3":"Wednesday", "4":"Thursday", "5":"Friday", "6":"Saturday", "0":"Sunday" };
+            
+            if(p.schedule) {
+                Object.keys(p.schedule).sort((a,b) => parseInt(a)-parseInt(b)).forEach(day => {
+                    const classes = p.schedule[day];
+                    if(classes && classes.length > 0) {
+                        tList.innerHTML += `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 shadow-inner">
+                            <h4 class="font-bold text-slate-700 text-sm mb-3 border-b border-slate-200 pb-1">${dayNames[day]}</h4>
+                            <div class="space-y-2">
+                                ${classes.sort((a,b)=>a.time.localeCompare(b.time)).map(c => `
+                                    <div class="p-2 rounded bg-white shadow-sm border ${getSubjStyle(c.subj)} flex justify-between items-center group relative">
+                                        <div><div class="font-bold text-xs truncate max-w-[150px]">${c.title}</div><div class="text-[10px] font-semibold opacity-80">${c.time}</div></div>
+                                        <button onclick="deleteTemplateClass('${day}', '${c.id}')" class="text-slate-300 hover:text-red-500 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>`;
+                    }
+                });
+            }
+        }
+
+        window.onload = function() {
+            populateSubjectDropdowns();
+            renderAll(); 
+        };
+    </script>
+</body>
+</html>
